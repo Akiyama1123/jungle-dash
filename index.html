@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>JUNGLE DASH</title>
+<style>
+  *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07140f;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff}
+  #game{position:fixed;inset:0} canvas{display:block}
+  #hud{position:fixed;inset:0;pointer-events:none;padding:18px;display:flex;justify-content:space-between;align-items:flex-start;text-shadow:0 2px 5px #000}
+  .pill{background:#07140fc9;border:1px solid #ffffff35;border-radius:14px;padding:9px 14px;font-weight:800;letter-spacing:.04em;backdrop-filter:blur(5px)}
+  #stats{display:flex;gap:9px;flex-wrap:wrap} #stats span{color:#ffd65a}
+  #pause{pointer-events:auto;border:0;color:white;background:#07140fc9;border:1px solid #ffffff55;border-radius:12px;padding:10px 14px;font-weight:800}
+  #overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(#06130a55,#06130acc);padding:20px}
+  .panel{width:min(480px,94vw);text-align:center;background:#10251ddd;border:1px solid #d8efc455;border-radius:24px;padding:28px 24px;box-shadow:0 20px 80px #0009;backdrop-filter:blur(10px)}
+  h1{font-size:clamp(34px,8vw,58px);line-height:1;margin:0 0 8px;color:#ffe17a;letter-spacing:.06em;text-shadow:0 4px 0 #7a451b}
+  .sub{color:#c8dfc9;margin:8px 0 20px}
+  .big{font-size:19px;font-weight:900;margin:14px 0 6px}
+  button.primary{border:0;border-radius:14px;padding:14px 28px;background:linear-gradient(180deg,#ffe47c,#f5a92e);color:#35200a;font-size:18px;font-weight:1000;box-shadow:0 5px 0 #9b5c1b;cursor:pointer}
+  button.primary:active{transform:translateY(3px);box-shadow:0 2px 0 #9b5c1b}
+  .help{font-size:13px;color:#d2e4d4;line-height:1.8;margin-top:18px}
+  #leader{margin:16px auto 0;text-align:left;max-width:290px;font-size:13px;color:#e6f3e6}
+  #leader b{color:#ffdb67}
+  .hidden{display:none!important}
+  #mobile{position:fixed;bottom:18px;left:0;right:0;display:flex;justify-content:space-between;padding:0 18px;pointer-events:none}
+  .pad{display:flex;gap:8px}.ctrl{pointer-events:auto;width:54px;height:54px;border-radius:16px;border:1px solid #ffffff66;background:#07140f99;color:white;font-size:22px;font-weight:900;backdrop-filter:blur(5px);touch-action:none}
+  @media(min-width:800px){#mobile{opacity:.35}.ctrl{width:48px;height:48px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+  <div id="stats">
+    <div class="pill">DIST <span id="distance">0</span> m</div>
+    <div class="pill">COIN <span id="coins">0</span></div>
+    <div class="pill">BEST <span id="best">0</span> m</div>
+  </div>
+  <button id="pause">Ⅱ</button>
+</div>
+<div id="mobile">
+  <div class="pad"><button class="ctrl" data-action="left">◀</button><button class="ctrl" data-action="right">▶</button></div>
+  <div class="pad"><button class="ctrl" data-action="slide">▼</button><button class="ctrl" data-action="jump">▲</button></div>
+</div>
+<div id="overlay">
+  <div class="panel">
+    <h1 id="title">JUNGLE<br>DASH</h1>
+    <div class="sub" id="message">遺跡を駆け抜けて、コインを集めよう！</div>
+    <div class="big" id="result"></div>
+    <button class="primary" id="start">ゲームスタート</button>
+    <div class="help">PC：← → 移動 ／ ↑ ジャンプ ／ ↓ スライディング<br>スマホ：画面下のボタン、またはスワイプで操作</div>
+    <div id="leader"><b>ローカル自己ベスト TOP 5</b><br><span id="scores">まだ記録がありません</span></div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(() => {
+ const mount=document.getElementById('game');
+ const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9bc6b0); scene.fog=new THREE.Fog(0x9bc6b0,28,100);
+ const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,180);
+ camera.position.set(0,5.1,9.5); camera.lookAt(0,1,0);
+ const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; mount.appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xe7fff0,0x38512c,2));
+ const sun=new THREE.DirectionalLight(0xfff1ce,2.2); sun.position.set(-5,12,8); sun.castShadow=true; scene.add(sun);
+ const mat=(color,roughness=.8)=>new THREE.MeshStandardMaterial({color,roughness});
+ const grass=mat(0x426d3e), pathMat=mat(0x94764d), edgeMat=mat(0x6b5438), leafMat=mat(0x1e5636), leaf2=mat(0x397b45), trunkMat=mat(0x60442b), stone=mat(0x777c6b), gold=new THREE.MeshStandardMaterial({color:0xffc928,metalness:.65,roughness:.25}), heroMat=mat(0x287bd1), skin=mat(0xf1bd8a), dark=mat(0x183047), red=mat(0xb94b36);
+ const box=(w,h,d,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o};
+ const floor=box(200,.3,200,grass,0,-.25,-50); floor.receiveShadow=true;
+ // Three-lane running track
+ box(8,.12,150,pathMat,0,-.05,-45);
+ for(let x of [-4.15,4.15]) box(.25,.22,150,edgeMat,x,.01,-45);
+ for(let x of [-1.33,1.33]){const line=box(.035,.015,150,mat(0xd3bd91),x,.025,-45);line.castShadow=false}
+ // Repeating jungle trees and ruins
+ const scenery=[];
+ for(let i=0;i<34;i++){
+   const z=-i*4.4-2;
+   for(let side of [-1,1]){
+     let x=side*(6.5+Math.random()*3);
+     const t=new THREE.Mesh(new THREE.CylinderGeometry(.22,.38,3.2,7),trunkMat);t.position.set(x,1.5,z);t.castShadow=true;scene.add(t);
+     for(let j=0;j<3;j++){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.1+Math.random()*.45,1),j%2?leafMat:leaf2);crown.position.set(x+(Math.random()-.5)*.7,3.1+j*.35,z+(Math.random()-.5)*.6);crown.castShadow=true;scene.add(crown)}
+     if(i%3===0){const ruin=box(.7,2.5,.7,stone,x-side*1.5,1.2,z-1);scenery.push(ruin)}
+   }
+ }
+ // Player group
+ const player=new THREE.Group();scene.add(player);
+ const torso=new THREE.Mesh(new THREE.BoxGeometry(.65,.85,.38),heroMat);torso.position.y=1.25;torso.castShadow=true;player.add(torso);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.28,16,12),skin);head.position.y=1.92;head.castShadow=true;player.add(head);
+ const hair=new THREE.Mesh(new THREE.SphereGeometry(.29,12,8,0,Math.PI*2,0,Math.PI/2),dark);hair.position.y=2.02;player.add(hair);
+ const armL=new THREE.Mesh(new THREE.BoxGeometry(.2,.68,.22),heroMat),armR=armL.clone();armL.position.set(-.47,1.27,0);armR.position.set(.47,1.27,0);player.add(armL,armR);
+ const legL=new THREE.Mesh(new THREE.BoxGeometry(.24,.65,.27),dark),legR=legL.clone();legL.position.set(-.19,.43,0);legR.position.set(.19,.43,0);player.add(legL,legR);
+ player.position.set(0,0,3);
+ // obstacle / coin pools
+ let objects=[]; let lane=1, jump=0, sliding=0, speed=17, distance=0, coinCount=0, running=false, paused=false, spawnTimer=0, coinTimer=0, anim=0;
+ const lanes=[-2.65,0,2.65];
+ function addObstacle(l,type,z=-75){
+   let o=new THREE.Group();o.position.set(lanes[l],0,z);o.userData={type,l};
+   if(type==='block'){
+     const b=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.35,1.0),red);b.position.y=.68;b.castShadow=true;o.add(b);
+     const stripe=new THREE.Mesh(new THREE.BoxGeometry(1.52,.18,1.03),mat(0xf2c66b));stripe.position.y=.8;o.add(stripe);
+   }else if(type==='bar'){
+     const pole=new THREE.Mesh(new THREE.BoxGeometry(1.8,.22,.35),stone);pole.position.y=1.55;pole.castShadow=true;o.add(pole);
+     for(let x of [-.8,.8]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.16,1.6,.3),trunkMat);leg.position.set(x,.8,0);o.add(leg)}
+   }else{
+     const b=new THREE.Mesh(new THREE.BoxGeometry(1.6,.55,.8),stone);b.position.y=.28;b.castShadow=true;o.add(b);
+   }
+   scene.add(o);objects.push(o);
+ }
+ function addCoin(l,z=-75){const c=new THREE.Mesh(new THREE.TorusGeometry(.34,.12,8,18),gold);c.position.set(lanes[l],1.15,z);c.rotation.y=Math.PI/2;c.castShadow=true;scene.add(c);objects.push(c);c.userData={type:'coin',l};}
+ function clearObjects(){for(const o of objects)scene.remove(o);objects=[]}
+ function updateHud(){document.getElementById('distance').textContent=Math.floor(distance);document.getElementById('coins').textContent=coinCount;document.getElementById('best').textContent=localStorage.getItem('jungleBest')||0}
+ function action(a){
+   if(!running||paused)return;
+   if(a==='left')lane=Math.max(0,lane-1);
+   if(a==='right')lane=Math.min(2,lane+1);
+   if(a==='jump'&&jump===0&&sliding===0)jump=.001;
+   if(a==='slide'&&jump===0)sliding=.65;
+ }
+ document.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft'||e.key==='a')action('left');if(e.key==='ArrowRight'||e.key==='d')action('right');if(e.key==='ArrowUp'||e.key==='w'||e.key===' ')action('jump');if(e.key==='ArrowDown'||e.key==='s')action('slide');if(e.key==='Escape')togglePause()});
+ document.querySelectorAll('.ctrl').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();action(b.dataset.action)})});
+ let touchX=0,touchY=0;renderer.domElement.addEventListener('touchstart',e=>{touchX=e.changedTouches[0].clientX;touchY=e.changedTouches[0].clientY},{passive:true});
+ renderer.domElement.addEventListener('touchend',e=>{let dx=e.changedTouches[0].clientX-touchX,dy=e.changedTouches[0].clientY-touchY;if(Math.max(Math.abs(dx),Math.abs(dy))>25){if(Math.abs(dx)>Math.abs(dy))action(dx<0?'left':'right');else action(dy<0?'jump':'slide')}},{passive:true});
+ function togglePause(){if(!running)return;paused=!paused;document.getElementById('pause').textContent=paused?'▶':'Ⅱ';if(paused){document.getElementById('overlay').classList.remove('hidden');document.getElementById('title').innerHTML='PAUSED';document.getElementById('message').textContent='ひと休み中';document.getElementById('result').textContent='';document.getElementById('start').textContent='再開する'}else{document.getElementById('overlay').classList.add('hidden')}}
+ document.getElementById('pause').onclick=togglePause;
+ function showScores(){let s=JSON.parse(localStorage.getItem('jungleScores')||'[]');document.getElementById('scores').innerHTML=s.length?s.map((v,i)=>`${i+1}位　<b>${v} m</b>`).join('<br>'):'まだ記録がありません'}
+ function startGame(){clearObjects();lane=1;jump=0;sliding=0;speed=17;distance=0;coinCount=0;spawnTimer=.8;coinTimer=.5;running=true;paused=false;player.position.set(0,0,3);document.getElementById('pause').textContent='Ⅱ';document.getElementById('overlay').classList.add('hidden');updateHud()}
+ function endGame(){running=false;let d=Math.floor(distance),best=Number(localStorage.getItem('jungleBest')||0);if(d>best)localStorage.setItem('jungleBest',d);let scores=JSON.parse(localStorage.getItem('jungleScores')||'[]');scores.push(d);scores.sort((a,b)=>b-a);scores=scores.slice(0,5);localStorage.setItem('jungleScores',JSON.stringify(scores));document.getElementById('title').innerHTML='GAME<br>OVER';document.getElementById('message').textContent='遺跡の冒険はここまで！';document.getElementById('result').textContent=`${d} m　／　🪙 ${coinCount}枚`;document.getElementById('start').textContent='もう一度プレイ';document.getElementById('overlay').classList.remove('hidden');showScores();updateHud()}
+ document.getElementById('start').onclick=()=>{if(paused&&running){paused=false;document.getElementById('overlay').classList.add('hidden');document.getElementById('pause').textContent='Ⅱ'}else startGame()};
+ function collide(o){const dz=Math.abs(o.position.z-player.position.z);if(dz>.72||o.userData.l!==lane)return false;let t=o.userData.type;if(t==='coin'){scene.remove(o);objects=objects.filter(x=>x!==o);coinCount++;return false}if(t==='block')return jump<.15;if(t==='bar')return sliding<.15;return jump<.15}
+ function tick(dt){
+   if(running&&!paused){
+     distance+=speed*dt*.7;speed=Math.min(30,17+distance/180);anim+=dt*speed*.45;
+     player.position.x+=(lanes[lane]-player.position.x)*Math.min(1,dt*13);
+     if(jump>0){jump+=dt*2.3;if(jump>Math.PI)jump=0}
+     let y=jump>0?Math.sin(jump)*1.8:0;player.position.y=y;
+     if(sliding>0)sliding=Math.max(0,sliding-dt);
+     player.scale.y=sliding>0?.55:1;player.position.y=sliding>0?-.18:y;
+     legL.rotation.x=Math.sin(anim)*.8;legR.rotation.x=-Math.sin(anim)*.8;armL.rotation.x=-Math.sin(anim)*.7;armR.rotation.x=Math.sin(anim)*.7;
+     spawnTimer-=dt;if(spawnTimer<=0){let l=Math.floor(Math.random()*3),types=['block','bar','rock'];addObstacle(l,types[Math.floor(Math.random()*3)]);if(Math.random()<.48){let l2=(l+1+Math.floor(Math.random()*2))%3;addObstacle(l2,types[Math.floor(Math.random()*3)])}spawnTimer=Math.max(.48,1.05-distance/160)}
+     coinTimer-=dt;if(coinTimer<=0){let l=Math.floor(Math.random()*3);for(let i=0;i<5;i++)addCoin(l,-65-i*2.4);coinTimer=2.8}
+     for(let o of [...objects]){o.position.z+=speed*dt;if(o.userData.type==='coin')o.rotation.z+=dt*4;if(collide(o)){endGame();break}if(o.position.z>10){scene.remove(o);objects=objects.filter(x=>x!==o)}}
+     updateHud();
+   }
+   camera.position.x+=(player.position.x*.22-camera.position.x)*dt*2;camera.lookAt(player.position.x*.15,1.2,-4);
+ }
+ let last=performance.now();function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-last)/1000,.04);last=now;tick(dt);renderer.render(scene,camera)}requestAnimationFrame(loop);
+ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+ updateHud();showScores();
+})();
+</script>
+</body>
+</html>

@@ -2,159 +2,148 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>JUNGLE DASH</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>JUNGLE DASH - Reworked</title>
 <style>
-  *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07140f;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff}
-  #game{position:fixed;inset:0} canvas{display:block}
-  #hud{position:fixed;inset:0;pointer-events:none;padding:18px;display:flex;justify-content:space-between;align-items:flex-start;text-shadow:0 2px 5px #000}
-  .pill{background:#07140fc9;border:1px solid #ffffff35;border-radius:14px;padding:9px 14px;font-weight:800;letter-spacing:.04em;backdrop-filter:blur(5px)}
-  #stats{display:flex;gap:9px;flex-wrap:wrap} #stats span{color:#ffd65a}
-  #pause{pointer-events:auto;border:0;color:white;background:#07140fc9;border:1px solid #ffffff55;border-radius:12px;padding:10px 14px;font-weight:800}
-  #overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(#06130a55,#06130acc);padding:20px}
-  .panel{width:min(480px,94vw);text-align:center;background:#10251ddd;border:1px solid #d8efc455;border-radius:24px;padding:28px 24px;box-shadow:0 20px 80px #0009;backdrop-filter:blur(10px)}
-  h1{font-size:clamp(34px,8vw,58px);line-height:1;margin:0 0 8px;color:#ffe17a;letter-spacing:.06em;text-shadow:0 4px 0 #7a451b}
-  .sub{color:#c8dfc9;margin:8px 0 20px}
-  .big{font-size:19px;font-weight:900;margin:14px 0 6px}
-  button.primary{border:0;border-radius:14px;padding:14px 28px;background:linear-gradient(180deg,#ffe47c,#f5a92e);color:#35200a;font-size:18px;font-weight:1000;box-shadow:0 5px 0 #9b5c1b;cursor:pointer}
-  button.primary:active{transform:translateY(3px);box-shadow:0 2px 0 #9b5c1b}
-  .help{font-size:13px;color:#d2e4d4;line-height:1.8;margin-top:18px}
-  #leader{margin:16px auto 0;text-align:left;max-width:290px;font-size:13px;color:#e6f3e6}
-  #leader b{color:#ffdb67}
-  .hidden{display:none!important}
-  #mobile{position:fixed;bottom:18px;left:0;right:0;display:flex;justify-content:space-between;padding:0 18px;pointer-events:none}
-  .pad{display:flex;gap:8px}.ctrl{pointer-events:auto;width:54px;height:54px;border-radius:16px;border:1px solid #ffffff66;background:#07140f99;color:white;font-size:22px;font-weight:900;backdrop-filter:blur(5px);touch-action:none}
-  @media(min-width:800px){#mobile{opacity:.35}.ctrl{width:48px;height:48px}}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10251b;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+#game{position:fixed;inset:0}canvas{display:block}
+#hud{position:fixed;inset:0 auto auto 0;width:100%;padding:12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;text-shadow:0 2px 5px #000}
+#stats{display:flex;gap:7px;flex-wrap:wrap}.pill{background:#07140fce;border:1px solid #ffffff50;border-radius:12px;padding:8px 11px;font-weight:800;font-size:13px}.pill span{color:#ffdc69}
+#pause{pointer-events:auto;background:#07140fce;color:white;border:1px solid #ffffff66;border-radius:12px;padding:9px 13px;font-weight:bold}
+#mobile{position:fixed;bottom:15px;left:0;right:0;display:flex;justify-content:space-between;padding:0 14px;pointer-events:none}
+.pad{display:flex;gap:8px}.ctrl{pointer-events:auto;width:58px;height:58px;border-radius:17px;border:1px solid #ffffff88;background:#07140fbb;color:white;font-size:22px;font-weight:900;touch-action:none}
+#overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:#06130a99}
+.panel{width:min(500px,94vw);padding:25px 22px;text-align:center;background:#10251deF;border:1px solid #ffffff55;border-radius:24px;box-shadow:0 18px 70px #000a}
+h1{font-size:clamp(35px,9vw,58px);line-height:1;margin:0 0 10px;color:#ffe17a;text-shadow:0 4px #75431a}
+.sub{color:#d8ead9;line-height:1.6}.legend{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:15px 0;text-align:left;font-size:13px}.legend div{padding:9px;border-radius:10px;background:#ffffff15}
+.primary{border:0;border-radius:14px;padding:14px 28px;background:linear-gradient(#ffe47c,#f5a92e);color:#35200a;font-size:18px;font-weight:900;cursor:pointer}
+.help{font-size:12px;color:#d2e4d4;line-height:1.7;margin-top:14px}.hidden{display:none!important}
+@media(min-width:800px){#mobile{opacity:.3}.ctrl{width:50px;height:50px}}
 </style>
 </head>
 <body>
 <div id="game"></div>
-<div id="hud">
-  <div id="stats">
-    <div class="pill">DIST <span id="distance">0</span> m</div>
-    <div class="pill">COIN <span id="coins">0</span></div>
-    <div class="pill">SCORE <span id="score">0</span></div>
-    <div class="pill">BEST <span id="best">0</span> m</div>
-  </div>
-  <button id="pause">Ⅱ</button>
-</div>
-<div id="mobile">
-  <div class="pad"><button class="ctrl" data-action="left">◀</button><button class="ctrl" data-action="right">▶</button></div>
-  <div class="pad"><button class="ctrl" data-action="slide">▼</button><button class="ctrl" data-action="jump">▲</button></div>
-</div>
-<div id="overlay">
-  <div class="panel">
-    <h1 id="title">JUNGLE<br>DASH</h1>
-    <div class="sub" id="message">自分が前へ走り続ける！障害物を避けてコインを集めよう！</div>
-    <div class="big" id="result"></div>
-    <button class="primary" id="start">ゲームスタート</button>
-    <div class="help">PC：← → 移動 ／ ↑ ジャンプ ／ ↓ スライディング<br>スマホ：画面下のボタン、またはスワイプで操作</div>
-    <div id="leader"><b>ローカル自己ベスト TOP 5</b><br><span id="scores">まだ記録がありません</span></div>
-  </div>
-</div>
+<div id="hud"><div id="stats">
+<div class="pill">DIST <span id="distance">0</span> m</div><div class="pill">COIN <span id="coins">0</span></div><div class="pill">SCORE <span id="score">0</span></div><div class="pill">BEST <span id="best">0</span> m</div>
+</div><button id="pause">Ⅱ</button></div>
+<div id="mobile"><div class="pad"><button class="ctrl" data-action="left">◀</button><button class="ctrl" data-action="right">▶</button></div><div class="pad"><button class="ctrl" data-action="slide">▼</button><button class="ctrl" data-action="jump">▲</button></div></div>
+<div id="overlay"><div class="panel">
+<h1 id="title">JUNGLE<br>DASH</h1><div class="sub" id="message">冒険者を操作してジャングルの奥へ走ろう！</div>
+<div class="legend"><div>🟥 <b>赤い岩・倒木</b><br>ジャンプで飛び越える ▲</div><div>🟨 <b>黄色い低いゲート</b><br>スライディングでくぐる ▼</div><div>🟦 <b>青い壁</b><br>左右のレーンへ避ける ◀ ▶</div><div>🪙 <b>コイン</b><br>1枚につき100点</div></div>
+<div id="result" style="font-weight:900;margin:10px"></div><button class="primary" id="start">ゲームスタート</button>
+<div class="help">PC：← → 移動 ／ ↑ ジャンプ ／ ↓ スライディング<br>スマホ：画面下のボタン、またはスワイプで操作</div>
+</div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
-(() => {
- const mount=document.getElementById('game');
- const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9bc6b0); scene.fog=new THREE.Fog(0x9bc6b0,28,100);
- const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,180);
- camera.position.set(0,5.1,9.5); camera.lookAt(0,1,0);
- const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; mount.appendChild(renderer.domElement);
- scene.add(new THREE.HemisphereLight(0xe7fff0,0x38512c,2));
- const sun=new THREE.DirectionalLight(0xfff1ce,2.2); sun.position.set(-5,12,8); sun.castShadow=true; scene.add(sun);
- const mat=(color,roughness=.8)=>new THREE.MeshStandardMaterial({color,roughness});
- const grass=mat(0x426d3e), pathMat=mat(0x94764d), edgeMat=mat(0x6b5438), leafMat=mat(0x1e5636), leaf2=mat(0x397b45), trunkMat=mat(0x60442b), stone=mat(0x777c6b), gold=new THREE.MeshStandardMaterial({color:0xffc928,metalness:.65,roughness:.25}), heroMat=mat(0x287bd1), skin=mat(0xf1bd8a), dark=mat(0x183047), red=mat(0xb94b36);
- const box=(w,h,d,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o};
- const floor=box(200,.3,200,grass,0,-.25,-50); floor.receiveShadow=true;
- // Three-lane running track
- box(8,.12,150,pathMat,0,-.05,-45);
- for(let x of [-4.15,4.15]) box(.25,.22,150,edgeMat,x,.01,-45);
- for(let x of [-1.33,1.33]){const line=box(.035,.015,150,mat(0xd3bd91),x,.025,-45);line.castShadow=false}
- // Repeating jungle trees and ruins
- const scenery=[];
- for(let i=0;i<34;i++){
-   const z=-i*4.4-2;
-   for(let side of [-1,1]){
-     let x=side*(6.5+Math.random()*3);
-     const t=new THREE.Mesh(new THREE.CylinderGeometry(.22,.38,3.2,7),trunkMat);t.position.set(x,1.5,z);t.castShadow=true;scene.add(t);
-     for(let j=0;j<3;j++){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.1+Math.random()*.45,1),j%2?leafMat:leaf2);crown.position.set(x+(Math.random()-.5)*.7,3.1+j*.35,z+(Math.random()-.5)*.6);crown.castShadow=true;scene.add(crown)}
-     if(i%3===0){const ruin=box(.7,2.5,.7,stone,x-side*1.5,1.2,z-1);scenery.push(ruin)}
+(()=>{
+const mount=document.getElementById('game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc6b0);scene.fog=new THREE.Fog(0x9bc6b0,32,115);
+const camera=new THREE.PerspectiveCamera(63,innerWidth/innerHeight,.1,180);camera.position.set(0,4.6,10.5);camera.lookAt(0,1,-5);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xeaffef,0x34452b,2.1));
+const sun=new THREE.DirectionalLight(0xfff0d0,2.4);sun.position.set(-7,13,7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const grass=mat(0x426b3e),dirt=mat(0x98744c),edge=mat(0x5e4b35),bark=mat(0x59402b),leaf=mat(0x1d5634),leaf2=mat(0x397c45),gold=mat(0xffcf32,.25,.65);
+const red=mat(0xc83e2d),yellow=mat(0xf2bd36),blue=mat(0x287cc5),white=mat(0xf3ead7),skin=mat(0xc98762),shirt=mat(0x2e638e),pants=mat(0x252d39),boot=mat(0x171b20),hair=mat(0x241a15),pack=mat(0x9a5c2d),metal=mat(0x9da9a5,.35,.7);
+function mesh(geo,ma,parent=scene,x=0,y=0,z=0){const o=new THREE.Mesh(geo,ma);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+const floor=mesh(new THREE.BoxGeometry(200,.3,220),grass,scene,0,-.3,-85);
+const trackParts=[mesh(new THREE.BoxGeometry(8,.13,210),dirt,scene,0,-.08,-85)];
+for(const x of [-4.12,4.12])trackParts.push(mesh(new THREE.BoxGeometry(.22,.2,210),edge,scene,x,0,-85));
+for(const x of [-1.33,1.33])trackParts.push(mesh(new THREE.BoxGeometry(.035,.02,210),white,scene,x,.01,-85));
+// Scenic jungle props, recycled as they pass the camera
+const scenery=[];
+for(let i=0;i<42;i++)for(const side of [-1,1]){
+ let x=side*(6.4+Math.random()*3),z=-i*5-5;
+ const trunk=mesh(new THREE.CylinderGeometry(.22,.34,3.7,9),bark,scene,x,1.65,z);
+ const crown=mesh(new THREE.IcosahedronGeometry(1.25,1),i%2?leaf:leaf2,scene,x,3.5,z);
+ scenery.push({items:[trunk,crown],x,side});
+}
+// A more human-proportioned stylized realistic 3D adventurer, with face, hair, clothing, pack and articulated limbs.
+const player=new THREE.Group();scene.add(player);player.position.set(0,0,3.1);
+const body=new THREE.Group();player.add(body);
+mesh(new THREE.CapsuleGeometry(.29,.56,7,16),shirt,body,0,1.28,0);
+mesh(new THREE.SphereGeometry(.30,20,16),shirt,body,0,1.55,0);
+mesh(new THREE.BoxGeometry(.43,.52,.22),pack,body,0,1.34,.29);
+mesh(new THREE.BoxGeometry(.12,.42,.07),mat(0x5d351f),body,-.23,1.38,.22);
+mesh(new THREE.SphereGeometry(.205,24,18),skin,body,0,2.02,0);
+mesh(new THREE.SphereGeometry(.215,24,14,0,Math.PI*2,0,Math.PI*.52),hair,body,0,2.13,-.015);
+mesh(new THREE.BoxGeometry(.35,.12,.25),hair,body,0,2.18,-.015);
+mesh(new THREE.SphereGeometry(.035,12,10),mat(0x211a16),body,-.075,2.035,.187);
+mesh(new THREE.SphereGeometry(.035,12,10),mat(0x211a16),body,.075,2.035,.187);
+mesh(new THREE.BoxGeometry(.11,.025,.025),mat(0x75402e),body,0,1.96,.2);
+const armPivots=[],legPivots=[];
+for(const side of [-1,1]){
+ const arm=new THREE.Group();arm.position.set(side*.36,1.57,0);body.add(arm);armPivots.push(arm);
+ mesh(new THREE.CapsuleGeometry(.095,.34,5,12),shirt,arm,0,-.22,0);
+ mesh(new THREE.CapsuleGeometry(.072,.30,5,12),skin,arm,0,-.59,0);
+ mesh(new THREE.SphereGeometry(.085,14,12),skin,arm,0,-.79,.015);
+ const leg=new THREE.Group();leg.position.set(side*.16,.88,0);body.add(leg);legPivots.push(leg);
+ mesh(new THREE.CapsuleGeometry(.125,.36,5,12),pants,leg,0,-.23,0);
+ mesh(new THREE.CapsuleGeometry(.085,.32,5,12),pants,leg,0,-.58,0);
+ mesh(new THREE.BoxGeometry(.19,.13,.34),boot,leg,0,-.82,-.07);
+}
+const lanes=[-2.65,0,2.65];let lane=1,jumpY=0,jumpV=0,slide=0,speed=16,distance=0,coins=0,score=0,active=false,paused=false,spawn=1,coinSpawn=1,clock=0,items=[];
+function labelSprite(text,color){
+ const c=document.createElement('canvas');c.width=256;c.height=96;const ctx=c.getContext('2d');
+ ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(8,8,240,80,18);ctx.fill();
+ ctx.strokeStyle='#ffffff';ctx.lineWidth=7;ctx.stroke();
+ ctx.fillStyle='#fff';ctx.font='bold 36px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,128,49);
+ const tex=new THREE.CanvasTexture(c);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true}));s.scale.set(2.1,.78,1);return s;
+}
+function obstacle(l,type,z=player.position.z-82){
+ const g=new THREE.Group();g.position.set(lanes[l],0,z);g.userData={type,l};
+ if(type==='jump'){
+  mesh(new THREE.DodecahedronGeometry(.78,1),red,g,0,.55,0);
+  const stripe=mesh(new THREE.BoxGeometry(1.3,.13,.9),yellow,g,0,.72,0);stripe.rotation.z=-.15;
+ }else if(type==='slide'){
+  for(const x of [-.78,.78])mesh(new THREE.BoxGeometry(.16,1.75,.3),bark,g,x,.87,0);
+  mesh(new THREE.BoxGeometry(1.9,.25,.45),yellow,g,0,1.72,0);
+ }else{
+  mesh(new THREE.BoxGeometry(1.75,2.2,.55),blue,g,0,1.1,0);
+  mesh(new THREE.BoxGeometry(1.25,.18,.62),white,g,0,1.1,.02);
+ }
+ scene.add(g);items.push(g);
+}
+function coin(l,z){const c=mesh(new THREE.TorusGeometry(.34,.11,10,20),gold,scene,lanes[l],1.2,z);c.rotation.y=Math.PI/2;c.userData={type:'coin',l};items.push(c)}
+function clearItems(){for(const o of items)scene.remove(o);items=[]}
+function hud(){document.getElementById('distance').textContent=Math.floor(distance);document.getElementById('coins').textContent=coins;document.getElementById('score').textContent=score;document.getElementById('best').textContent=localStorage.getItem('jungleBest')||0}
+function act(a){if(!active||paused)return;if(a==='left')lane=Math.max(0,lane-1);if(a==='right')lane=Math.min(2,lane+1);if(a==='jump'&&jumpY===0&&slide===0)jumpV=10.5;if(a==='slide'&&jumpY===0)slide=.62}
+document.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft'||e.key==='a')act('left');if(e.key==='ArrowRight'||e.key==='d')act('right');if(e.key==='ArrowUp'||e.key==='w'||e.key===' ')act('jump');if(e.key==='ArrowDown'||e.key==='s')act('slide');if(e.key==='Escape')pause()});
+document.querySelectorAll('.ctrl').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();act(b.dataset.action)}));
+let tx=0,ty=0;renderer.domElement.addEventListener('touchstart',e=>{tx=e.changedTouches[0].clientX;ty=e.changedTouches[0].clientY},{passive:true});
+renderer.domElement.addEventListener('touchend',e=>{let dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.max(Math.abs(dx),Math.abs(dy))>25){if(Math.abs(dx)>Math.abs(dy))act(dx<0?'left':'right');else act(dy<0?'jump':'slide')}},{passive:true});
+function pause(){if(!active)return;paused=!paused;document.getElementById('overlay').classList.toggle('hidden',!paused);document.getElementById('title').textContent='PAUSED';document.getElementById('message').textContent='一時停止中';document.getElementById('start').textContent='再開する';document.getElementById('pause').textContent=paused?'▶':'Ⅱ'}
+document.getElementById('pause').onclick=pause;
+function start(){clearItems();lane=1;jumpY=jumpV=slide=0;speed=16;distance=coins=score=0;spawn=1;coinSpawn=.8;active=true;paused=false;player.position.set(0,0,3.1);camera.position.z=player.position.z+10.5;floor.position.z=player.position.z-82;for(const part of trackParts)part.position.z=player.position.z-82;body.scale.set(1,1,1);document.getElementById('overlay').classList.add('hidden');document.getElementById('pause').textContent='Ⅱ';hud()}
+function over(){active=false;let d=Math.floor(distance),best=Number(localStorage.getItem('jungleBest')||0);if(d>best)localStorage.setItem('jungleBest',d);document.getElementById('title').innerHTML='GAME<br>OVER';document.getElementById('message').textContent='障害物にぶつかった！';document.getElementById('result').textContent=`${d} m　🪙 ${coins}枚　SCORE ${score}`;document.getElementById('start').textContent='もう一度プレイ';document.getElementById('overlay').classList.remove('hidden');hud()}
+document.getElementById('start').onclick=()=>{if(paused&&active){paused=false;document.getElementById('overlay').classList.add('hidden');document.getElementById('pause').textContent='Ⅱ'}else start()};
+function update(dt){
+ if(active&&!paused){
+  distance+=speed*dt*.72;speed=Math.min(34,16+distance/105);score=Math.floor(distance*2+coins*100);
+  const forwardStep=speed*dt;player.position.z-=forwardStep;camera.position.z=player.position.z+10.5;floor.position.z=player.position.z-82;for(const part of trackParts)part.position.z=player.position.z-82;
+  player.position.x+=(lanes[lane]-player.position.x)*Math.min(1,dt*12);
+  if(jumpV!==0||jumpY>0){jumpV-=29*dt;jumpY=Math.max(0,jumpY+jumpV*dt);if(jumpY===0)jumpV=0}
+  if(slide>0)slide=Math.max(0,slide-dt);
+  body.position.y=jumpY+(slide>0?-.28:0);body.scale.y=slide>0?.62:1;
+  clock+=dt*speed*.42;legPivots[0].rotation.x=Math.sin(clock)*.8;legPivots[1].rotation.x=-Math.sin(clock)*.8;armPivots[0].rotation.x=-Math.sin(clock)*.65;armPivots[1].rotation.x=Math.sin(clock)*.65;
+  // Camera tracks the runner from behind. The runner advances down the track;
+  // the environment streams backward to create continuous forward travel.
+  spawn-=dt;if(spawn<=0){let l=Math.floor(Math.random()*3),types=['jump','slide','avoid'];obstacle(l,types[Math.floor(Math.random()*3)],player.position.z-82);spawn=Math.max(.62,1.35-distance/260)}
+  coinSpawn-=dt;if(coinSpawn<=0){let l=Math.floor(Math.random()*3);for(let i=0;i<6;i++)coin(l,player.position.z-68-i*2.25);coinSpawn=Math.max(2.0,3.2-distance/650)}
+  for(const s of scenery){for(const o of s.items){if(o.position.z>player.position.z+12)o.position.z-=210}}
+  for(const o of [...items]){
+   if(o.userData.type==='coin'){o.rotation.y+=dt*3.5;if(Math.abs(o.position.z-player.position.z)<.95&&o.userData.l===lane){scene.remove(o);items=items.filter(v=>v!==o);coins++;continue}}
+   else if(Math.abs(o.position.z-player.position.z)<.95&&o.userData.l===lane){
+    const t=o.userData.type;const hit=t==='jump'?jumpY<.78:t==='slide'?slide<.15:true;if(hit){over();break}
    }
+   if(o.position.z>player.position.z+12){scene.remove(o);items=items.filter(v=>v!==o)}
+  }
+  hud();
  }
- // Player: more detailed athletic adventurer model
- const player=new THREE.Group();scene.add(player);
- const shirt=mat(0x245f9b), pants=mat(0x26313b), boots=mat(0x171d22), adventurerSkin=mat(0xc98b62), hair=mat(0x29201b), pack=mat(0x8a5428), trim=mat(0xd7b46a);
- const sphere=(r,m,x,y,z,sx=1,sy=1,sz=1)=>{const q=new THREE.Mesh(new THREE.SphereGeometry(r,18,14),m);q.position.set(x,y,z);q.scale.set(sx,sy,sz);q.castShadow=true;player.add(q);return q};
- const limb=(r1,r2,len,m,x,y,z)=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,len,12),m);q.position.set(x,y,z);q.castShadow=true;player.add(q);return q};
- // torso, chest, backpack and head
- const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.31,.55,5,12),shirt);torso.position.y=1.28;torso.castShadow=true;player.add(torso);
- const chest=new THREE.Mesh(new THREE.BoxGeometry(.48,.16,.36),trim);chest.position.set(0,1.42,.02);player.add(chest);
- const backpack=new THREE.Mesh(new THREE.BoxGeometry(.42,.58,.24),pack);backpack.position.set(0,1.35,.29);backpack.castShadow=true;player.add(backpack);
- sphere(.235,adventurerSkin,0,1.98,0,1,1.12,.95);
- sphere(.24,hair,0,2.12,-.015,1.02,.55,1.02);
- // articulated arms and legs
- const armL=new THREE.Group(),armR=new THREE.Group();player.add(armL,armR);
- for(const [g,x] of [[armL,-.43],[armR,.43]]){g.position.set(x,1.55,0);const upper=limb.call(null,.105,.13,.42,shirt,0,-.22,0);g.add(upper);const fore=new THREE.Mesh(new THREE.CylinderGeometry(.075,.095,.38,12),adventurerSkin);fore.position.set(0,-.58,0);fore.castShadow=true;g.add(fore);sphere.call(null,.08,adventurerSkin,0,-.81,0);}
- const legL=new THREE.Group(),legR=new THREE.Group();player.add(legL,legR);
- for(const [g,x] of [[legL,-.17],[legR,.17]]){g.position.set(x,.78,0);const thigh=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.43,12),pants);thigh.position.y=-.18;thigh.castShadow=true;g.add(thigh);const shin=new THREE.Mesh(new THREE.CylinderGeometry(.085,.11,.38,12),pants);shin.position.y=-.56;shin.castShadow=true;g.add(shin);const foot=new THREE.Mesh(new THREE.BoxGeometry(.2,.13,.36),boots);foot.position.set(0,-.78,-.07);foot.castShadow=true;g.add(foot);}
- player.position.set(0,0,3);
- // obstacle / coin pools
- let objects=[]; let lane=1, jump=0, jumpVelocity=0, sliding=0, speed=17, distance=0, coinCount=0, score=0, running=false, paused=false, spawnTimer=0, coinTimer=0, anim=0;
- const lanes=[-2.65,0,2.65];
- function addObstacle(l,type,z=-75){
-   let o=new THREE.Group();o.position.set(lanes[l],0,z);o.userData={type,l};
-   if(type==='block'){
-     const b=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.35,1.0),red);b.position.y=.68;b.castShadow=true;o.add(b);
-     const stripe=new THREE.Mesh(new THREE.BoxGeometry(1.52,.18,1.03),mat(0xf2c66b));stripe.position.y=.8;o.add(stripe);
-   }else if(type==='bar'){
-     const pole=new THREE.Mesh(new THREE.BoxGeometry(1.8,.22,.35),stone);pole.position.y=1.55;pole.castShadow=true;o.add(pole);
-     for(let x of [-.8,.8]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.16,1.6,.3),trunkMat);leg.position.set(x,.8,0);o.add(leg)}
-   }else{
-     const b=new THREE.Mesh(new THREE.BoxGeometry(1.6,.55,.8),stone);b.position.y=.28;b.castShadow=true;o.add(b);
-   }
-   scene.add(o);objects.push(o);
- }
- function addCoin(l,z=-75){const c=new THREE.Mesh(new THREE.TorusGeometry(.34,.12,8,18),gold);c.position.set(lanes[l],1.15,z);c.rotation.y=Math.PI/2;c.castShadow=true;scene.add(c);objects.push(c);c.userData={type:'coin',l};}
- function clearObjects(){for(const o of objects)scene.remove(o);objects=[]}
- function updateHud(){document.getElementById('distance').textContent=Math.floor(distance);document.getElementById('coins').textContent=coinCount;document.getElementById('score').textContent=score;document.getElementById('best').textContent=localStorage.getItem('jungleBest')||0}
- function action(a){
-   if(!running||paused)return;
-   if(a==='left')lane=Math.max(0,lane-1);
-   if(a==='right')lane=Math.min(2,lane+1);
-   if(a==='jump'&&jump===0&&sliding===0)jumpVelocity=9.2;
-   if(a==='slide'&&jump===0)sliding=.65;
- }
- document.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft'||e.key==='a')action('left');if(e.key==='ArrowRight'||e.key==='d')action('right');if(e.key==='ArrowUp'||e.key==='w'||e.key===' ')action('jump');if(e.key==='ArrowDown'||e.key==='s')action('slide');if(e.key==='Escape')togglePause()});
- document.querySelectorAll('.ctrl').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();action(b.dataset.action)})});
- let touchX=0,touchY=0;renderer.domElement.addEventListener('touchstart',e=>{touchX=e.changedTouches[0].clientX;touchY=e.changedTouches[0].clientY},{passive:true});
- renderer.domElement.addEventListener('touchend',e=>{let dx=e.changedTouches[0].clientX-touchX,dy=e.changedTouches[0].clientY-touchY;if(Math.max(Math.abs(dx),Math.abs(dy))>25){if(Math.abs(dx)>Math.abs(dy))action(dx<0?'left':'right');else action(dy<0?'jump':'slide')}},{passive:true});
- function togglePause(){if(!running)return;paused=!paused;document.getElementById('pause').textContent=paused?'▶':'Ⅱ';if(paused){document.getElementById('overlay').classList.remove('hidden');document.getElementById('title').innerHTML='PAUSED';document.getElementById('message').textContent='ひと休み中';document.getElementById('result').textContent='';document.getElementById('start').textContent='再開する'}else{document.getElementById('overlay').classList.add('hidden')}}
- document.getElementById('pause').onclick=togglePause;
- function showScores(){let s=JSON.parse(localStorage.getItem('jungleScores')||'[]');document.getElementById('scores').innerHTML=s.length?s.map((v,i)=>`${i+1}位　<b>${v} m</b>`).join('<br>'):'まだ記録がありません'}
- function startGame(){clearObjects();lane=1;jump=0;jumpVelocity=0;sliding=0;speed=17;distance=0;coinCount=0;score=0;spawnTimer=.8;coinTimer=.5;running=true;paused=false;player.position.set(0,0,3);document.getElementById('pause').textContent='Ⅱ';document.getElementById('overlay').classList.add('hidden');updateHud()}
- function endGame(){running=false;let d=Math.floor(distance),best=Number(localStorage.getItem('jungleBest')||0);if(d>best)localStorage.setItem('jungleBest',d);let scores=JSON.parse(localStorage.getItem('jungleScores')||'[]');scores.push(d);scores.sort((a,b)=>b-a);scores=scores.slice(0,5);localStorage.setItem('jungleScores',JSON.stringify(scores));document.getElementById('title').innerHTML='GAME<br>OVER';document.getElementById('message').textContent='遺跡の冒険はここまで！';document.getElementById('result').textContent=`${d} m　／　🪙 ${coinCount}枚　／　SCORE ${score}`;document.getElementById('start').textContent='もう一度プレイ';document.getElementById('overlay').classList.remove('hidden');showScores();updateHud()}
- document.getElementById('start').onclick=()=>{if(paused&&running){paused=false;document.getElementById('overlay').classList.add('hidden');document.getElementById('pause').textContent='Ⅱ'}else startGame()};
- function collide(o){const dz=Math.abs(o.position.z-player.position.z);if(dz>.72||o.userData.l!==lane)return false;let t=o.userData.type;if(t==='coin'){scene.remove(o);objects=objects.filter(x=>x!==o);coinCount++;score+=100;return false}if(t==='block')return jump<.85;if(t==='bar')return sliding<.15;return jump<.85}
- function tick(dt){
-   if(running&&!paused){
-     distance+=speed*dt*.7;speed=Math.min(34,17+distance/115);score+=Math.floor(speed*dt*2);anim+=dt*speed*.45;
-     player.position.x+=(lanes[lane]-player.position.x)*Math.min(1,dt*13);
-     if(jumpVelocity!==0||jump>0){jumpVelocity-=25*dt;jump=Math.max(0,jump+jumpVelocity*dt);if(jump===0)jumpVelocity=0}
-     let y=jump;player.position.y=y;
-     if(sliding>0)sliding=Math.max(0,sliding-dt);
-     player.scale.y=sliding>0?.55:1;player.position.y=sliding>0?-.18:y;
-     legL.rotation.x=Math.sin(anim)*.85;legR.rotation.x=-Math.sin(anim)*.85;armL.rotation.x=-Math.sin(anim)*.75;armR.rotation.x=Math.sin(anim)*.75;
-     spawnTimer-=dt;if(spawnTimer<=0){let l=Math.floor(Math.random()*3),types=['block','bar','rock'];addObstacle(l,types[Math.floor(Math.random()*3)]);if(Math.random()<.48){let l2=(l+1+Math.floor(Math.random()*2))%3;addObstacle(l2,types[Math.floor(Math.random()*3)])}spawnTimer=Math.max(.38,1.05-distance/230)}
-     coinTimer-=dt;if(coinTimer<=0){let l=Math.floor(Math.random()*3);for(let i=0;i<7;i++)addCoin(l,-65-i*2.1);coinTimer=Math.max(1.8,2.8-distance/700)}
-     for(let o of [...objects]){o.position.z+=speed*dt;if(o.userData.type==='coin')o.rotation.z+=dt*4;if(collide(o)){endGame();break}if(o.position.z>10){scene.remove(o);objects=objects.filter(x=>x!==o)}}
-     updateHud();
-   }
-   camera.position.x+=(player.position.x*.22-camera.position.x)*dt*2;camera.lookAt(player.position.x*.15,1.2,-4);
- }
- let last=performance.now();function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-last)/1000,.04);last=now;tick(dt);renderer.render(scene,camera)}requestAnimationFrame(loop);
- addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
- updateHud();showScores();
+ camera.position.x+=(player.position.x*.2-camera.position.x)*dt*2.2;camera.lookAt(player.position.x*.12,1.15,player.position.z-8);
+}
+let last=performance.now();function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.04);last=now;update(dt);renderer.render(scene,camera)}requestAnimationFrame(loop);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+hud();
 })();
-</script>
-</body>
-</html>
+</script></body></html>
